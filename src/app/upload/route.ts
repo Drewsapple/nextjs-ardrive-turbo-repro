@@ -37,5 +37,5 @@ export async function POST(req: Request) {
   const signatureData = Buffer.from(body.signatureData, "hex");
   const signature = await signDataOnServer(signatureData);
 
-  return NextResponse.json({ signature: signature.toString("hex") });
+  return NextResponse.json({ signature: `0x${signature.toString("hex")}` });
 }
