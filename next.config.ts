@@ -21,6 +21,25 @@ const nextConfig: NextConfig = {
           Buffer: ["buffer", "Buffer"],
         })
       );
+
+      // Handle node: protocol imports (e.g., node:stream, node:crypto)
+      // This is needed for ArDrive Turbo SDK compatibility
+      config.plugins.push(
+        new webpack.NormalModuleReplacementPlugin(
+          /^node:/,
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          (resource: any) => {
+            const module = resource.request.replace(/^node:/, "");
+            const fallbackMap: Record<string, string> = {
+              crypto: "crypto-browserify",
+              stream: "stream-browserify",
+              buffer: "buffer",
+              process: "process/browser",
+            };
+            resource.request = fallbackMap[module] || module;
+          }
+        )
+      );
     }
 
     return config;
