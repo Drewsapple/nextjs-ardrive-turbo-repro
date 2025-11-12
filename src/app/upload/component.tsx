@@ -19,13 +19,13 @@ const turbo = TurboFactory.authenticated({
     getSigner: () => {
       return {
         signMessage: async (_message: string | Uint8Array) => {
-          const isHex = typeof _message !== "string";
-          const message = isHex
-              ? Buffer.from(_message).toString("hex")
-              : _message;
+          const rawBytes = typeof _message !== "string";
+          const message = rawBytes
+            ? Buffer.from(_message).toString("hex")
+            : _message;
           const res = await fetch(uploadEndpoint, {
             method: "POST",
-            body: JSON.stringify({ signatureData: message, isHex }),
+            body: JSON.stringify({ signatureData: message, rawBytes }),
           });
           const { signature } = (await res.json()) as {
             signature: `0x${string}`;
@@ -55,7 +55,10 @@ const turbo = TurboFactory.authenticated({
                 ).toString("hex");
                 const res = await fetch(uploadEndpoint, {
                   method: "POST",
-                  body: JSON.stringify({ signatureData: convertedMsg, isHex: true }),
+                  body: JSON.stringify({
+                    signatureData: convertedMsg,
+                    rawBytes: true,
+                  }),
                 });
                 const { signature } = (await res.json()) as {
                   signature: `0x${string}`;

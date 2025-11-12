@@ -7,33 +7,20 @@ const key =
 
 const wallet = new Wallet(key);
 
-/**
- *
- * @returns A signed version of the data, signatureData, as sent by the client.
- */
-async function signDataOnServer(signatureData: string | Uint8Array): Promise<string> {
-  // ethers.js signMessage handles both string and Uint8Array properly
-  // For strings, it applies EIP-191 message signing with UTF-8 encoding
-  // For Uint8Arrays, it applies EIP-191 with the raw bytes
-  const signature = await wallet.signMessage(signatureData);
-  return signature;
-}
-
-function getPubKey() {
+export async function GET() {
   // Return the public key in uncompressed format as a hex string
   // Remove "0x" prefix but keep the "04" prefix byte that indicates uncompressed key
   // This matches what TypedEthereumSigner.publicKey.toString("hex") returns
-  return wallet.signingKey.publicKey.slice(2); // Remove '0x', keep '04' prefix
-}
-
-export async function GET() {
-  return NextResponse.json({ publicKey: getPubKey() });
+  return NextResponse.json({ publicKey: wallet.signingKey.publicKey.slice(2) });
 }
 
 export async function POST(req: Request) {
   if (!req.body) throw new Error("No body on request");
 
-  const body = (await req.json()) as { signatureData: string; isHex?: boolean };
+  const body = (await req.json()) as {
+    signatureData: string;
+    rawBytes?: boolean;
+  };
 
   if (!body?.signatureData)
     return NextResponse.json(
@@ -42,11 +29,15 @@ export async function POST(req: Request) {
     );
 
   // If isHex flag is set, parse as hex; otherwise treat as UTF-8 string
-  const signatureData = body.isHex
+  const signatureData = body.rawBytes
     ? Buffer.from(body.signatureData, "hex")
     : body.signatureData;
 
-  const signature = await signDataOnServer(signatureData);
+  // ethers.js signMessage handles both string and Uint8Array properly
+  // For strings, it applies EIP-191 message signing with UTF-8 encoding
+  // For Uint8Arrays, it applies EIP-191 with the raw bytes
+  const signature = await wallet.signMessage(signatureData);
+  console.log("Generated signature:", signature);
 
   return NextResponse.json({ signature });
 }
